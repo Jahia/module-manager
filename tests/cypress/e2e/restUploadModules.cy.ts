@@ -64,15 +64,17 @@ describe('Upload of modules through the REST API', () => {
      * Polls the states until they match: the REST call returns once the bundle is started or stopped, but a Spring
      * module then goes through SPRING_STARTING before its module state reads STARTED.
      */
-    const expectStates = (bucket: string, expected: Record<string, string>, attempts = 20) =>
-        states(bucket).then((actual) => {
+    const expectStates = (bucket: string, expected: Record<string, string>, { partial = false } = {}, attempts = 20) =>
+        states(bucket).then((all) => {
+            // A start moves the other versions of the module to INSTALLED.
+            const actual = partial ? Cypress._.pick(all, Object.keys(expected)) : all
             if (attempts <= 1 || Cypress._.isEqual(actual, expected)) {
-                expect(actual).to.deep.eq(expected)
+                expect(actual, `every version: ${JSON.stringify(all)}`).to.deep.eq(expected)
             } else {
                 // The interval of the poll, not a guess at how long the start takes (repeatUntil only polls the DOM).
                 // eslint-disable-next-line cypress/no-unnecessary-waiting
                 cy.wait(500)
-                expectStates(bucket, expected, attempts - 1)
+                expectStates(bucket, expected, { partial }, attempts - 1)
             }
         })
 
@@ -84,19 +86,24 @@ describe('Upload of modules through the REST API', () => {
         return result.body.bundleInfos.map((info) => info.key)
     }
 
-    /** No fixture module, and the engine started: the last test stops it, and an aborted run may leave either. */
+    const RUNNING = ['STARTED', 'STARTING', 'SPRING_STARTING']
+
+    /** The image can ship an engine beside the manifest's, and Jahia runs one version of a module at a time. */
+    let engineVersion: string
+
     const resetState = () => {
         removeFixtureModules()
         states(ENGINE).then((engine) => {
-            expect(Object.keys(engine), 'javascript-modules-engine installed by the manifest').to.not.be.empty
-            Object.keys(engine)
-                .filter((version) => engine[version] !== 'STARTED')
-                .forEach((version) => operate(`${ENGINE}/${version}`, '_start'))
+            // A rerun after an aborted stopped-engine test finds no version running, and the stopped one RESOLVED.
+            engineVersion ??=
+                Cypress._.findKey(engine, (state) => Cypress._.includes(RUNNING, state)) ??
+                Cypress._.findKey(engine, (state) => state === 'RESOLVED')
+            expect(engineVersion, 'a running or RESOLVED version of javascript-modules-engine').to.exist
+            if (!Cypress._.includes(RUNNING, engine[engineVersion])) {
+                operate(`${ENGINE}/${engineVersion}`, '_start')
+            }
             // The start answers before the module state reads STARTED, and a .tgz upload needs the engine running.
-            expectStates(
-                ENGINE,
-                Cypress._.mapValues(engine, () => 'STARTED'),
-            )
+            expectStates(ENGINE, { [engineVersion]: 'STARTED' }, { partial: true })
         })
     }
 
@@ -177,11 +184,8 @@ describe('Upload of modules through the REST API', () => {
 
     it('rejects a JavaScript module package while javascript-modules-engine is stopped', () => {
         states(ENGINE).then((engine) => {
-            Object.keys(engine).forEach((version) => operate(`${ENGINE}/${version}`, '_stop'))
-            expectStates(
-                ENGINE,
-                Cypress._.mapValues(engine, () => 'RESOLVED'),
-            )
+            operate(`${ENGINE}/${engineVersion}`, '_stop')
+            expectStates(ENGINE, { ...engine, [engineVersion]: 'RESOLVED' })
         })
 
         upload(['tgz-upload-test-1.1.0.tgz']).then((result) => {
