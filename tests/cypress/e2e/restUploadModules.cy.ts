@@ -62,17 +62,19 @@ describe('Upload of modules through the REST API', () => {
 
     /**
      * Polls the states until they match: the REST call returns once the bundle is started or stopped, but a Spring
-     * module then goes through SPRING_STARTING before its module state reads STARTED.
+     * module then goes through SPRING_STARTING before its module state reads STARTED. `partial` compares only the
+     * versions that `expected` names, because a start refreshes the other versions of the module to INSTALLED.
      */
-    const expectStates = (bucket: string, expected: Record<string, string>, attempts = 20) =>
-        states(bucket).then((actual) => {
+    const expectStates = (bucket: string, expected: Record<string, string>, { partial = false } = {}, attempts = 20) =>
+        states(bucket).then((all) => {
+            const actual = partial ? Cypress._.pick(all, Object.keys(expected)) : all
             if (attempts <= 1 || Cypress._.isEqual(actual, expected)) {
                 expect(actual).to.deep.eq(expected)
             } else {
                 // The interval of the poll, not a guess at how long the start takes (repeatUntil only polls the DOM).
                 // eslint-disable-next-line cypress/no-unnecessary-waiting
                 cy.wait(500)
-                expectStates(bucket, expected, attempts - 1)
+                expectStates(bucket, expected, { partial }, attempts - 1)
             }
         })
 
@@ -84,22 +86,24 @@ describe('Upload of modules through the REST API', () => {
         return result.body.bundleInfos.map((info) => info.key)
     }
 
-    /** Jahia starts one version of a module at a time, and the image can ship an engine beside the manifest's. */
-    const startedVersion = (engine: Record<string, string>) => Cypress._.findKey(engine, (state) => state === 'STARTED')
+    const RUNNING = ['STARTED', 'STARTING', 'SPRING_STARTING']
 
-    /** No fixture module, and the engine started: the last test stops it, and an aborted run may leave either. */
+    /** The image can ship an engine beside the manifest's, and Jahia runs one version of a module at a time. */
+    let engineVersion: string
+
     const resetState = () => {
         removeFixtureModules()
         states(ENGINE).then((engine) => {
-            const versions = Object.keys(engine)
-            expect(versions, 'javascript-modules-engine installed by the manifest').to.not.be.empty
-            if (startedVersion(engine)) {
-                return
+            // A rerun after an aborted stopped-engine test finds no version running, and the stopped one RESOLVED.
+            engineVersion ??=
+                Cypress._.findKey(engine, (state) => Cypress._.includes(RUNNING, state)) ??
+                Cypress._.findKey(engine, (state) => state === 'RESOLVED')
+            expect(engineVersion, 'a running or RESOLVED version of javascript-modules-engine').to.exist
+            if (!Cypress._.includes(RUNNING, engine[engineVersion])) {
+                operate(`${ENGINE}/${engineVersion}`, '_start')
             }
-            const highest = versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop()
-            operate(`${ENGINE}/${highest}`, '_start')
             // The start answers before the module state reads STARTED, and a .tgz upload needs the engine running.
-            expectStates(ENGINE, { ...engine, [highest]: 'STARTED' })
+            expectStates(ENGINE, { [engineVersion]: 'STARTED' }, { partial: true })
         })
     }
 
@@ -180,9 +184,8 @@ describe('Upload of modules through the REST API', () => {
 
     it('rejects a JavaScript module package while javascript-modules-engine is stopped', () => {
         states(ENGINE).then((engine) => {
-            const started = startedVersion(engine)
-            operate(`${ENGINE}/${started}`, '_stop')
-            expectStates(ENGINE, { ...engine, [started]: 'RESOLVED' })
+            operate(`${ENGINE}/${engineVersion}`, '_stop')
+            expectStates(ENGINE, { ...engine, [engineVersion]: 'RESOLVED' })
         })
 
         upload(['tgz-upload-test-1.1.0.tgz']).then((result) => {
