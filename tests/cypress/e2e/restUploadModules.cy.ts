@@ -84,19 +84,22 @@ describe('Upload of modules through the REST API', () => {
         return result.body.bundleInfos.map((info) => info.key)
     }
 
+    /** Jahia starts one version of a module at a time, and the image can ship an engine beside the manifest's. */
+    const startedVersion = (engine: Record<string, string>) => Cypress._.findKey(engine, (state) => state === 'STARTED')
+
     /** No fixture module, and the engine started: the last test stops it, and an aborted run may leave either. */
     const resetState = () => {
         removeFixtureModules()
         states(ENGINE).then((engine) => {
-            expect(Object.keys(engine), 'javascript-modules-engine installed by the manifest').to.not.be.empty
-            Object.keys(engine)
-                .filter((version) => engine[version] !== 'STARTED')
-                .forEach((version) => operate(`${ENGINE}/${version}`, '_start'))
+            const versions = Object.keys(engine)
+            expect(versions, 'javascript-modules-engine installed by the manifest').to.not.be.empty
+            if (startedVersion(engine)) {
+                return
+            }
+            const highest = versions.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop()
+            operate(`${ENGINE}/${highest}`, '_start')
             // The start answers before the module state reads STARTED, and a .tgz upload needs the engine running.
-            expectStates(
-                ENGINE,
-                Cypress._.mapValues(engine, () => 'STARTED'),
-            )
+            expectStates(ENGINE, { ...engine, [highest]: 'STARTED' })
         })
     }
 
@@ -177,11 +180,9 @@ describe('Upload of modules through the REST API', () => {
 
     it('rejects a JavaScript module package while javascript-modules-engine is stopped', () => {
         states(ENGINE).then((engine) => {
-            Object.keys(engine).forEach((version) => operate(`${ENGINE}/${version}`, '_stop'))
-            expectStates(
-                ENGINE,
-                Cypress._.mapValues(engine, () => 'RESOLVED'),
-            )
+            const started = startedVersion(engine)
+            operate(`${ENGINE}/${started}`, '_stop')
+            expectStates(ENGINE, { ...engine, [started]: 'RESOLVED' })
         })
 
         upload(['tgz-upload-test-1.1.0.tgz']).then((result) => {
