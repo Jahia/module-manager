@@ -62,14 +62,14 @@ describe('Upload of modules through the REST API', () => {
 
     /**
      * Polls the states until they match: the REST call returns once the bundle is started or stopped, but a Spring
-     * module then goes through SPRING_STARTING before its module state reads STARTED. `partial` compares only the
-     * versions that `expected` names, because a start refreshes the other versions of the module to INSTALLED.
+     * module then goes through SPRING_STARTING before its module state reads STARTED.
      */
     const expectStates = (bucket: string, expected: Record<string, string>, { partial = false } = {}, attempts = 20) =>
         states(bucket).then((all) => {
+            // A start moves the other versions of the module to INSTALLED.
             const actual = partial ? Cypress._.pick(all, Object.keys(expected)) : all
             if (attempts <= 1 || Cypress._.isEqual(actual, expected)) {
-                expect(actual).to.deep.eq(expected)
+                expect(actual, `every version: ${JSON.stringify(all)}`).to.deep.eq(expected)
             } else {
                 // The interval of the poll, not a guess at how long the start takes (repeatUntil only polls the DOM).
                 // eslint-disable-next-line cypress/no-unnecessary-waiting
