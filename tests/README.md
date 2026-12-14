@@ -46,9 +46,27 @@ The specs upload the jars and the JavaScript module packages under
   `javascript-modules-engine` is started, which both provisioning manifests install.
 - `tgz-broken-1.0.0.tgz`, which holds the text `not a gzip archive` and is not a gzip archive on
   purpose.
+- `sitepagemodule` 1.0.0, a jar in the `org.jahia.test` group that defines the page type
+  `qaspm:modulePage` and the content type `qaspm:greeting`, with a view that shows its `text`. Its
+  `META-INF/import.xml` holds the page `home/module-page`, which Jahia copies into a site that enables
+  the module. Disabling the module with its contents deletes that page.
 
 `cypress/fixtures/groovy/removeFixtureModules.groovy` uninstalls every version of these modules
 before and after each spec, including what a failed run left behind.
 
 The Modules screen checks "Start the module after upload" in development mode only, so a spec sets
 that box itself and runs the same way in both operating modes.
+
+## Sites, users and tags
+
+A spec that opens a page in the Page Builder creates its site on `qa-templatesSet`, which both
+provisioning manifests install. `templates-system` blocks the edit mode of its sites.
+
+The specs written before 2026-12 act as root. A newer spec acts as the least privileged role that
+can do what it tests, and runs its fixtures as root.
+The Modules screen needs `administrationAccess` and `adminTemplates`, which only the server role
+`server-administrator` grants together: `web-designer` holds `adminTemplates` only. That role does not
+open jContent, so a spec that opens a page there also grants the site role `reviewer`.
+
+A test may carry tags from the shared set of Jahia test tags, through `context.tag()`. They carry no
+TestRail case, and `jahia-reporter` reads them from the JSON report of mochawesome.
