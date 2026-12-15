@@ -94,6 +94,17 @@ export class ManageModulesPage extends BasePage {
         return this
     }
 
+    /** Stops one version, accepting the confirmation that the iframe asks. */
+    stopVersion(moduleId: string, version: string) {
+        cy.get(MANAGE_MODULES_IFRAME)
+            .its('0.contentWindow')
+            .then((frameWindow) => cy.stub(frameWindow, 'confirm').returns(true))
+        this.versionChip(moduleId, version).find('[data-sel-role="stop"]').click()
+        // The screen answers the stop with a success alert, which a freshly loaded list never holds.
+        manageModulesFrame().find('.alert-success').should('exist')
+        return this
+    }
+
     /**
      * Sends the stop action of a started module under another module name, which no module has, so
      * nothing stops and the screen answers with an error. The button asks for a confirmation in the
@@ -171,6 +182,22 @@ export class ModuleDetailsPage extends BasePage {
         manageModulesFrame().find(`label[data-sel-role="siteEnabler-${siteKey}"] input`).check({ force: true })
         // Once enabled, the toggle of the site becomes the form that disables the module.
         manageModulesFrame().find(`#disableModuleForm${siteKey}`).should('exist')
+        return this
+    }
+
+    /** Disables the module on a site, and answers yes when the screen asks to delete its contents. */
+    disableOnSiteAndPurge(siteKey: string) {
+        // The script of the details sets up the dialog, then binds the toggles: a click before that only
+        // unchecks the box.
+        manageModulesFrame().find('#disable-confirm.ui-state-error').should('exist')
+        manageModulesFrame().find(`label[data-sel-role="siteEnabler-${siteKey}"] input`).click({ force: true })
+        manageModulesFrame()
+            .find('.ui-dialog:visible')
+            .contains('button', 'Yes, disable the module and delete all related contents')
+            .click()
+        // Once disabled, the toggle of the site becomes the form that enables the module.
+        manageModulesFrame().find(`#disableModuleForm${siteKey}`).should('not.exist')
+        manageModulesFrame().find(`label[data-sel-role="siteEnabler-${siteKey}"]`).should('exist')
         return this
     }
 }
