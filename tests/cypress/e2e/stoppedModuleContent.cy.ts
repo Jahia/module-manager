@@ -1,13 +1,13 @@
 import { addNode, context, createSite, deleteSite, enableModule, jfaker } from '@jahia/cypress'
 import { JContentPage } from '../page-object/JContentPage'
 import { ManageModulesPage } from '../page-object/ManageModulesPage'
-import { fixtureJar, removeFixtureModules, uniqueToken } from '../support/fixtureModules'
+import { fixtureJar, removeFixtureModules } from '../support/fixtureModules'
 import { createServerAdministrator, deleteServerAdministrator, newTestUser } from '../support/serverAdministrator'
 
 describe('Content of a module stopped from the module list', () => {
     context.tag('server-administration', 'edit-mode')
 
-    const siteKey = `stoppedModule${uniqueToken()}`
+    const siteKey = jfaker.internet.domainWord({ safe: true })
     const admin = newTestUser()
     const module = { id: 'sitepagemodule', version: '1.0.0', jar: 'sitepagemodule-1.0.0.jar' }
     const pageName = jfaker.internet.domainWord({ safe: true })

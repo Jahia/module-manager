@@ -1,7 +1,7 @@
 import { addNode, context, createSite, deleteSite, jfaker } from '@jahia/cypress'
 import { JContentPage } from '../page-object/JContentPage'
 import { ManageModulesPage } from '../page-object/ManageModulesPage'
-import { fixtureJar, removeFixtureModules, uniqueToken } from '../support/fixtureModules'
+import { fixtureJar, removeFixtureModules } from '../support/fixtureModules'
 import { createServerAdministrator, deleteServerAdministrator, newTestUser } from '../support/serverAdministrator'
 
 /**
@@ -10,7 +10,7 @@ import { createServerAdministrator, deleteServerAdministrator, newTestUser } fro
  * which renders a greeting of the module.
  */
 describe('Pages of a module enabled on a site from the details of the module', () => {
-    const siteKey = `moduleSitePages${uniqueToken()}`
+    const siteKey = jfaker.internet.domainWord({ safe: true })
     const admin = newTestUser()
     const module = { id: 'sitepagemodule', jar: 'sitepagemodule-1.0.0.jar' }
     const modulePage = { name: 'module-page', greeting: 'Greeting of sitepagemodule' }

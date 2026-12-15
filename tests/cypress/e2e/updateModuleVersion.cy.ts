@@ -1,14 +1,14 @@
-import { createSite, deleteSite } from '@jahia/cypress'
+import { createSite, deleteSite, jfaker } from '@jahia/cypress'
 import { ManageModulesPage } from '../page-object/ManageModulesPage'
 import { SiteModulesPage } from '../page-object/SiteModulesPage'
-import { fixtureJar, removeFixtureModules, uniqueToken } from '../support/fixtureModules'
+import { fixtureJar, removeFixtureModules } from '../support/fixtureModules'
 
 /**
  * The tests are the ordered steps of one journey: each one acts on the module that the previous one
  * installed.
  */
 describe('Update of the version of a module used by a site', () => {
-    const siteKey = `moduleVersionUpdate${uniqueToken()}`
+    const siteKey = jfaker.internet.domainWord({ safe: true })
     const moduleId = 'versioningtestmodule'
     // Version 2.0.0 changes the type of a property, which is a major change of the definitions.
     const version1 = { jar: 'versioningtestmodule-1.0.0-SNAPSHOT.jar', version: '1.0.0-SNAPSHOT' }
