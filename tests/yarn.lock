@@ -90,9 +90,10 @@
   resolved "https://registry.yarnpkg.com/@humanwhocodes/object-schema/-/object-schema-1.2.1.tgz#b520529ec21d8e5945a1851dfd1c32e94e39ff45"
   integrity sha512-ZnQMnLV4e7hDlUvw8H+U8ASL02SS2Gn6+9Ac3wGGLIe7+je2AeAOxPY+izIPJDfFDb7eDjev0Us8MO1iFRN8hA==
 
-"@jahia/cypress@https://pkg.pr.new/Jahia/jahia-cypress/@jahia/cypress@1c8403b":
-  version "8.10.0"
-  resolved "https://pkg.pr.new/Jahia/jahia-cypress/@jahia/cypress@1c8403b#5e1253c778df43ac6b142ff7ad22cf444d73b800"
+"@jahia/cypress@^8.11.0":
+  version "8.11.0"
+  resolved "https://registry.yarnpkg.com/@jahia/cypress/-/cypress-8.11.0.tgz#29f11601acd25eb88ea719583a95cc2abaeaf8a1"
+  integrity sha512-khdyq5OL5OCcdKcag4izVKm7H860OJtfnCB7RhEcKP8c5B55nfUZJGC386unFNRKxuVT8J1iMGjdPQSNHl5N6w==
   dependencies:
     "@apollo/client" "^3.4.9"
     "@faker-js/faker" "^10.3.0"
