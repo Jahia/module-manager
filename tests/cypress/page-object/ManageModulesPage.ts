@@ -168,6 +168,12 @@ export class ModuleDetailsPage extends BasePage {
         return manageModulesFrame().find('.moduleChip span')
     }
 
+    /** Clicks the chip of a module linked to this one, which replaces these details with the details of that module. */
+    openLinkedModule(moduleName: string) {
+        this.moduleChips().contains(moduleName).click()
+        return new ModuleDetailsPage()
+    }
+
     /** The wiring lists of the versions, which name the modules wired to each version. */
     wiringLists() {
         return manageModulesFrame().find('.wiringInfo ul')
